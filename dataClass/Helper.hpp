@@ -55,7 +55,7 @@ bool replace(string& str, const string& from, const string& to, const BranchLabe
 void bpatch(global_buffer& gb, const vector<pair<int,BranchLabelIndex>>& address_list, const std::string &label)
 {
 	int count = 0;
-	std::list<std::string> list = gb.get_commands_container();
+	std::list<std::string>& list = gb.get_commands_container();
 
     for(vector<pair<int,BranchLabelIndex>>::const_iterator i = address_list.begin(); i != address_list.end(); i++)
 	{
