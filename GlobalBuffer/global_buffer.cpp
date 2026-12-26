@@ -60,7 +60,7 @@ std::string global_buffer::get_global_vars_declerations() const
     return full_commands.str();
 }
 
-const global_buffer::command_container_t& global_buffer::get_commands_container() const noexcept
+global_buffer::command_container_t& global_buffer::get_commands_container() const noexcept
 {
     return _commands;
 }
