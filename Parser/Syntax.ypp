@@ -52,7 +52,6 @@
  
  std::vector<string> globals;
  
- bool isOrpe = false;
  bool isGlobalDec = false;
  
  std::vector<string> varL1;
@@ -75,7 +74,7 @@
 
 
 %token <base> ID SEMI PLUS MINUN MUL DIV EQ BE B LE L INTEGER STRING GLOBAL
-%type <base> Funcs FunctionsDecl Params ParamsList ParamDecl Call Statement Expr ExprList RetTypes Type Next INT FLOAT DOUBLE CHAR VOID 
+%type <base> Funcs FunctionsDecl Params ParamsList ParamDecl Call Statement Expr ExprList RetTypes Type Next N INT FLOAT DOUBLE CHAR VOID 
 
 %union {                  /* SEMANTIC RECORD            */
 			/* For returning identifiers  */
@@ -302,42 +301,47 @@ Statement:
  | IF LPAREN Expr RPAREN { st.open_stack(); } Next { printf("IF");} Statement 
  { 
 	$$ = new If($3, $6);
-	bpatch(gb, $3->truelist, a->label);
+	string falseLabel = gb.generate_label();
+    string endLabel = gb.generate_label();
+	
+	bpatch(gb, $3->truelist, $6->label);
+	bpatch(gb, $3->falselist, falseLabel);
 	st.close_stack();
 	
 	posL.clear();
 	varL2.clear();
 	varL1.clear();
-	trueLabelList.clear();
-	falseLabelList.clear();
-	isOrpe = false;
+	if (!trueLabelList.empty()) trueLabelList.pop_back();
+	if (!falseLabelList.empty()) falseLabelList.pop_back();
+
 	
-	gb.insert_command(" br label %"+endL);
-	gb.insert_command(" "+falseL+":");
-	gb.insert_command(" br label %"+endL);
-	gb.insert_command(" "+endL+":");
+	gb.insert_command(" br label %"+endLabel);
+	gb.insert_command(" "+falseLabel+":");
+	gb.insert_command(" br label %"+endLabel);
+	gb.insert_command(" "+endLabel+":");
  } 
  | WHILE LPAREN N Expr RPAREN { st.open_stack(); } Next { printf("WHILE");} Statement 
  { 
 	$$ = new While($4, $7);
-    bpatch(gb, $4->truelist, a->label);
+	string falseLabel = gb.generate_label();
+    string endLabel = gb.generate_label();
+    bpatch(gb, $4->truelist, $7->label);
+	bpatch(gb, $4->falselist, falseLabel);
 	
-    int addr = gb.get_commands_container().size();
-    bpatch(gb, makelist({addr,FIRST}), $4->label);
 	
 	st.close_stack();
 	
 	posL.clear();
 	varL2.clear();
 	varL1.clear();
-	trueLabelList.clear();
-	falseLabelList.clear();
-	isOrpe = false;
+	if (!trueLabelList.empty()) trueLabelList.pop_back();
+	if (!falseLabelList.empty()) falseLabelList.pop_back();
+
 	
-	gb.insert_command(" br label %"+startL);
-	gb.insert_command(" "+falseL+":");
-	gb.insert_command(" br label %"+endL);
-	gb.insert_command(" "+endL+":");
+	gb.insert_command(" br label %"+$3->label);
+	gb.insert_command(" "+falseLabel+":");
+	gb.insert_command(" br label %"+endLabel);
+	gb.insert_command(" "+endLabel+":");
 	
  } 
  | FOR LPAREN Type ID SEMI 
@@ -362,12 +366,17 @@ Statement:
  N Expr { isiInFor = true;} SEMI ID ASSIGN Expr { isiInFor = false;} RPAREN Next { printf("FOR");} Statement
  {
 	std::cout << "---- " << $11->text << " ----- " << $13->text << std::endl;
+	string falseLabel = gb.generate_label();
+    string endLabel = gb.generate_label();
+    bpatch(gb, $8->truelist, $16->label);
+	bpatch(gb, $8->falselist, falseLabel);
+	
 	posL.clear();
 	varL2.clear();
 	varL1.clear();
-	trueLabelList.clear();
-	falseLabelList.clear();
-	isOrpe = false;
+	if (!trueLabelList.empty()) trueLabelList.pop_back();
+	if (!falseLabelList.empty()) falseLabelList.pop_back();
+
 	
 	for(int i = 0; i < forParts.size(); i++)
 	{
@@ -382,10 +391,10 @@ Statement:
 	
 	newLocalVar(gb, funcName, offset, static_cast<Exp*>($13)->reg);
 	
-	gb.insert_command(" br label %"+startL);
-	gb.insert_command(" "+falseL+":");
-	gb.insert_command(" br label %"+endL);
-	gb.insert_command(" "+endL+":");
+	gb.insert_command(" br label %"+$7->label);
+	gb.insert_command(" "+falseLabel+":");
+	gb.insert_command(" br label %"+endLabel);
+	gb.insert_command(" "+endLabel+":");
 	st.close_stack();
 	forParts.clear();
  }
@@ -409,12 +418,17 @@ Statement:
  N Expr { isiInFor = true;} SEMI ID ASSIGN Expr { isiInFor = false;} RPAREN Next { printf("FOR");} Statement
  {
 	std::cout << "---- " << $10->text << " ----- " << $12->text << std::endl;
+	string falseLabel = gb.generate_label();
+    string endLabel = gb.generate_label();
+    bpatch(gb, $7->truelist, $15->label);
+	bpatch(gb, $7->falselist, falseLabel);
+	
 	posL.clear();
 	varL2.clear();
 	varL1.clear();
-	trueLabelList.clear();
-	falseLabelList.clear();
-	isOrpe = false;
+	if (!trueLabelList.empty()) trueLabelList.pop_back();
+	if (!falseLabelList.empty()) falseLabelList.pop_back();
+
 	
 	for(int i = 0; i < forParts.size(); i++)
 	{
@@ -429,10 +443,10 @@ Statement:
 	
 	newLocalVar(gb, funcName, offset, static_cast<Exp*>($12)->reg);
 	
-	gb.insert_command(" br label %"+startL);
-	gb.insert_command(" "+falseL+":");
-	gb.insert_command(" br label %"+endL);
-	gb.insert_command(" "+endL+":");
+	gb.insert_command(" br label %"+$6->label);
+	gb.insert_command(" "+falseLabel+":");
+	gb.insert_command(" br label %"+endLabel);
+	gb.insert_command(" "+endLabel+":");
 	st.close_stack();
 	forParts.clear();
  }
@@ -459,12 +473,17 @@ Statement:
  N Expr { isiInFor = true;} SEMI ID ASSIGN Expr { isiInFor = false;} RPAREN Next { printf("FOR");} Statement
  {
 	std::cout << "---- " << $12->text << " ----- " << $14->text << std::endl;
+	string falseLabel = gb.generate_label();
+    string endLabel = gb.generate_label();
+    bpatch(gb, $9->truelist, $17->label);
+	bpatch(gb, $9->falselist, falseLabel);
+	
 	posL.clear();
 	varL2.clear();
 	varL1.clear();
-	trueLabelList.clear();
-	falseLabelList.clear();
-	isOrpe = false;
+	if (!trueLabelList.empty()) trueLabelList.pop_back();
+	if (!falseLabelList.empty()) falseLabelList.pop_back();
+
 	
 	for(int i = 0; i < forParts.size(); i++)
 	{
@@ -479,10 +498,10 @@ Statement:
 	
 	newLocalVar(gb, funcName, offset, static_cast<Exp*>($14)->reg);
 	
-	gb.insert_command(" br label %"+startL);
-	gb.insert_command(" "+falseL+":");
-	gb.insert_command(" br label %"+endL);
-	gb.insert_command(" "+endL+":");
+	gb.insert_command(" br label %"+$8->label);
+	gb.insert_command(" "+falseLabel+":");
+	gb.insert_command(" br label %"+endLabel);
+	gb.insert_command(" "+endLabel+":");
 	st.close_stack();
 	forParts.clear();
  }
@@ -510,12 +529,17 @@ Statement:
  N Expr { isiInFor = true;} SEMI ID ASSIGN Expr { isiInFor = false;} RPAREN Next { printf("FOR");} Statement
  {
 	std::cout << "---- " << $13->text << " ----- " << $15->text << std::endl;
+	string falseLabel = gb.generate_label();
+    string endLabel = gb.generate_label();
+    bpatch(gb, $10->truelist, $18->label);
+	bpatch(gb, $10->falselist, falseLabel);
+	
 	posL.clear();
 	varL2.clear();
 	varL1.clear();
-	trueLabelList.clear();
-	falseLabelList.clear();
-	isOrpe = false;
+	if (!trueLabelList.empty()) trueLabelList.pop_back();
+	if (!falseLabelList.empty()) falseLabelList.pop_back();
+
 	
 	for(int i = 0; i < forParts.size(); i++)
 	{
@@ -530,10 +554,10 @@ Statement:
 	
 	newLocalVar(gb, funcName, offset, static_cast<Exp*>($15)->reg);
 	
-	gb.insert_command(" br label %"+startL);
-	gb.insert_command(" "+falseL+":");
-	gb.insert_command(" br label %"+endL);
-	gb.insert_command(" "+endL+":");
+	gb.insert_command(" br label %"+$9->label);
+	gb.insert_command(" "+falseLabel+":");
+	gb.insert_command(" br label %"+endLabel);
+	gb.insert_command(" "+endLabel+":");
 	st.close_stack();
 	forParts.clear();
  }
@@ -571,20 +595,19 @@ Call:
 
 Next:
 {
-	gb.insert_command(" "+trueL+":");
-    int add = gb.get_commands_container().size();
-	
     string label = gb.generate_label();
-    bpatch(gb, makelist({add,FIRST}),label);
-    a = new Base();
-    a->label = label;
+	gb.insert_command(" "+label+":");
+    $$ = new Base();
+    $$->label = label;
 };
 
 N:
 {
-	startL = gb.generate_label(); 
-	gb.insert_command(" br label %"+startL); 
-	gb.insert_command(" "+startL+":");
+	string label = gb.generate_label();
+	gb.insert_command(" br label %"+label);
+	gb.insert_command(" "+label+":");
+    $$ = new Base();
+    $$->label = label;
 };
 
 
@@ -717,29 +740,21 @@ Expr:
 		$$->reg = Operate_MultiplyDivide_For(forParts, b);
 	}
  }
- | Expr OR Expr 
+ | Expr OR Next Expr 
  {
-	$$ = new Or(static_cast<Exp*>($1), static_cast<Exp*>($3)); 
+	$$ = new Or(static_cast<Exp*>($1), static_cast<Exp*>($4)); 
 	
-	varL2.push_back($1->reg);
-	isOrpe = true;
-	
-	trueLabelList.push_back(trueL);
-	
-	gb.insert_command(" "+falseL+":");
-   	
-	
+	bpatch(gb, $1->falselist, $3->label);
+    $$->truelist = merge($1->truelist, $4->truelist);
+    $$->falselist = $4->falselist;
  }
- | Expr AND Expr 
+ | Expr AND Next Expr 
  {
-	$$ = new And(static_cast<Exp*>($1), static_cast<Exp*>($3));
+	$$ = new And(static_cast<Exp*>($1), static_cast<Exp*>($4));
 	
-	varL2.push_back($1->reg);
-	isOrpe = true;
-	
-	falseLabelList.push_back(falseL);
-	
-	gb.insert_command(" "+trueL+":");
+    bpatch(gb, $1->truelist, $3->label);
+    $$->truelist = $4->truelist;
+    $$->falselist = merge($1->falselist, $4->falselist);
  }
  | Expr EQ Expr 
  { 
@@ -762,10 +777,7 @@ Expr:
 	gb.insert_command(" "+new_reg + " = icmp eq  i32 " +$1->reg + ", " + $3->reg);
 	posL.push_back(gb.get_commands_container().size()-1);
 	
-	if(isOrpe)
-	{
-		replaceStatement(gb);
-	}
+
 	if(falseLabelList.size() > 0)
 	{
 		falseL = falseLabelList[falseLabelList.size()-1];
@@ -776,9 +788,9 @@ Expr:
 	
 	endL = gb.generate_label();
 	
-	gb.insert_command(" br i1 " + new_reg +", label %"+trueL+", label %"+falseL);
+	gb.insert_command(" br i1 " + new_reg +", label @, label @");
 	
-   	int addr = gb.get_commands_container().size();
+   	int addr = gb.get_commands_container().size()-1;
     $$->truelist = makelist({addr,FIRST});
     $$->falselist = makelist({addr,SECOND});
  }
@@ -803,10 +815,7 @@ Expr:
     gb.insert_command(" "+new_reg + " = icmp sgt i32 " +$1->reg + ", " + $3->reg);
 	posL.push_back(gb.get_commands_container().size()-1);
 	
-	if(isOrpe)
-	{
-		replaceStatement(gb);
-	}
+
 	if(falseLabelList.size() > 0)
 	{
 		falseL = falseLabelList[falseLabelList.size()-1];
@@ -817,8 +826,8 @@ Expr:
 	endL = gb.generate_label();
 	
 	
-	gb.insert_command(" br i1 " + new_reg +", label %"+trueL+", label %"+falseL);
-   	int addr = gb.get_commands_container().size();
+	gb.insert_command(" br i1 " + new_reg +", label @, label @");
+   	int addr = gb.get_commands_container().size()-1;
     $$->truelist = makelist({addr,FIRST});
     $$->falselist = makelist({addr,SECOND});
  }
@@ -842,10 +851,7 @@ Expr:
     gb.insert_command(" "+new_reg + " = icmp slt i32 " +$1->reg + ", " + $3->reg);
 	posL.push_back(gb.get_commands_container().size()-1);
 	
-	if(isOrpe)
-	{
-		replaceStatement(gb);
-	}
+
 	if(falseLabelList.size() > 0)
 	{
 		falseL = falseLabelList[falseLabelList.size()-1];
@@ -854,9 +860,9 @@ Expr:
 		falseL = gb.generate_label();
 	}
 	endL = gb.generate_label();
-	gb.insert_command(" br i1 " + new_reg +", label %"+trueL+", label %"+falseL);
+	gb.insert_command(" br i1 " + new_reg +", label @, label @");
 	
-   	int addr = gb.get_commands_container().size();
+   	int addr = gb.get_commands_container().size()-1;
     $$->truelist = makelist({addr,FIRST});
     $$->falselist = makelist({addr,SECOND});
  }
@@ -880,10 +886,7 @@ Expr:
     gb.insert_command(" "+new_reg + " = icmp sge i32 " +$1->reg + ", " + $3->reg);
 	posL.push_back(gb.get_commands_container().size()-1);
 	
-	if(isOrpe)
-	{
-		replaceStatement(gb);
-	}
+
 	if(falseLabelList.size() > 0)
 	{
 		falseL = falseLabelList[falseLabelList.size()-1];
@@ -893,9 +896,9 @@ Expr:
 	}
 	endL = gb.generate_label();
 	
-	gb.insert_command(" br i1 " + new_reg +", label %"+trueL+", label %"+falseL);
+	gb.insert_command(" br i1 " + new_reg +", label @, label @");
 	
-   	int addr = gb.get_commands_container().size();
+   	int addr = gb.get_commands_container().size()-1;
     $$->truelist = makelist({addr,FIRST});
     $$->falselist = makelist({addr,SECOND});
  }
@@ -919,10 +922,7 @@ Expr:
     gb.insert_command(" "+new_reg + " = icmp sle i32 " +$1->reg + ", " + $3->reg);
 	posL.push_back(gb.get_commands_container().size()-1);
 	
-	if(isOrpe)
-	{
-		replaceStatement(gb);
-	}
+
 	if(falseLabelList.size() > 0)
 	{
 		falseL = falseLabelList[falseLabelList.size()-1];
@@ -931,9 +931,9 @@ Expr:
 		falseL = gb.generate_label();
 	}
 	endL = gb.generate_label();
-	gb.insert_command(" br i1 " + new_reg +", label %"+trueL+", label %"+falseL);
+	gb.insert_command(" br i1 " + new_reg +", label @, label @");
 	
-   	int addr = gb.get_commands_container().size();
+   	int addr = gb.get_commands_container().size()-1;
     $$->truelist = makelist({addr,FIRST});
     $$->falselist = makelist({addr,SECOND});
  }
