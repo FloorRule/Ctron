@@ -73,7 +73,7 @@ namespace Ctron{
      * @brief Get the commands container.
      * @return The commands container.
      */
-    const command_container_t& get_commands_container() const noexcept;
+    command_container_t& get_commands_container() const noexcept;
 
     /**
      * @brief Get the global variables declerations container.
